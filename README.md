@@ -6,7 +6,7 @@ Small, tested calculators for Electrical & Electronics Engineering students and 
 |---|---|
 | `eeetools.hv` | Paschen breakdown voltage and minimum, Peek's corona inception gradient, relative air density, coaxial field and capacitance, Marx impulse generator, void field enhancement |
 | `eeetools.signals` | dB conversions, RC cutoff, LC resonance, Nyquist rate and aliasing, ideal ADC SNR and ENOB, RMS, R-2R DAC output |
-| `eeetools.power` | Three-phase P/Q/S, power-factor correction, per-unit base changes, fault level, transformer efficiency, feeder voltage drop |
+| `eeetools.power` | Three-phase P/Q/S, power-factor correction, per-unit base changes, fault level, transformer efficiency, feeder voltage drop, star-delta conversion |
 | `eeetools.drives` | Synchronous speed and slip, shaft torque, induction-motor torque and breakdown slip, DC motor speed, V/f control |
 
 ## Install

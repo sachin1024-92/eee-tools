@@ -246,3 +246,24 @@ def test_cli_rms_rejects_a_bad_list(samples, capsys):
 def test_cli_does_not_accept_a_list_for_an_ordinary_argument(capsys):
     assert main(["signals", "db_power", "ratio=1,2"]) == 2
     assert "must be a number" in capsys.readouterr().err
+
+
+# --- star / delta ---------------------------------------------------------
+def test_balanced_delta_is_one_third_in_star():
+    assert power.delta_to_star(30, 30, 30) == pytest.approx({"R_a": 10, "R_b": 10, "R_c": 10})
+    assert power.star_to_delta(10, 10, 10) == pytest.approx({"R_ab": 30, "R_bc": 30, "R_ca": 30})
+
+
+def test_delta_star_hand_worked_and_round_trip():
+    # R_ab=10, R_bc=20, R_ca=30, sum 60: R_a=10*30/60=5, R_b=10*20/60=3.333, R_c=20*30/60=10
+    y = power.delta_to_star(10, 20, 30)
+    assert y == pytest.approx({"R_a": 5.0, "R_b": 10 / 3, "R_c": 10.0})
+    back = power.star_to_delta(y["R_a"], y["R_b"], y["R_c"])
+    assert back == pytest.approx({"R_ab": 10, "R_bc": 20, "R_ca": 30})
+
+
+def test_star_delta_reject_non_positive():
+    with pytest.raises(ValueError):
+        power.delta_to_star(10, 0, 30)
+    with pytest.raises(ValueError):
+        power.star_to_delta(-1, 2, 3)

@@ -84,3 +84,25 @@ def voltage_drop_percent(
     sin_phi = math.sin(math.acos(power_factor))
     drop = math.sqrt(3.0) * line_current * (resistance * power_factor + reactance * sin_phi)
     return 100.0 * drop / line_voltage
+
+
+def delta_to_star(r_ab: float, r_bc: float, r_ca: float) -> dict[str, float]:
+    """Star (Y) equivalent of three delta-connected resistances or reactances (ohm).
+
+    ``R_a`` is the star arm at the terminal shared by ``r_ab`` and ``r_ca``.
+    """
+    if min(r_ab, r_bc, r_ca) <= 0:
+        raise ValueError("delta impedances must be positive")
+    total = r_ab + r_bc + r_ca
+    return {"R_a": r_ab * r_ca / total, "R_b": r_ab * r_bc / total, "R_c": r_bc * r_ca / total}
+
+
+def star_to_delta(r_a: float, r_b: float, r_c: float) -> dict[str, float]:
+    """Delta equivalent of three star-connected resistances or reactances (ohm).
+
+    ``R_ab`` is the delta branch between terminals a and b.
+    """
+    if min(r_a, r_b, r_c) <= 0:
+        raise ValueError("star impedances must be positive")
+    p = r_a * r_b + r_b * r_c + r_c * r_a
+    return {"R_ab": p / r_c, "R_bc": p / r_a, "R_ca": p / r_b}
