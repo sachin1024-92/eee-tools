@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import Iterable
 
 
 def three_phase_power(line_voltage: float, line_current: float, power_factor: float) -> dict[str, float]:
@@ -64,6 +65,52 @@ def max_efficiency_load_fraction(core_loss_kw: float, full_load_copper_loss_kw: 
     if core_loss_kw <= 0 or full_load_copper_loss_kw <= 0:
         raise ValueError("losses must be positive")
     return math.sqrt(core_loss_kw / full_load_copper_loss_kw)
+
+
+def all_day_efficiency(
+    rated_kva: float,
+    core_loss_kw: float,
+    full_load_copper_loss_kw: float,
+    hours: Iterable[float],
+    load_fractions: Iterable[float],
+    power_factors: Iterable[float],
+) -> dict[str, float]:
+    """All-day (energy) efficiency of a distribution transformer over 24 hours.
+
+    The day is given as periods: ``hours[i]`` hours at ``load_fractions[i]`` of
+    rated kVA and power factor ``power_factors[i]``. Hours not listed are taken
+    as no load. The core loss is counted for all 24 hours, because the
+    transformer stays energised; the copper loss scales with the load squared.
+    Returns energies in kWh and the efficiency (0..1).
+    """
+    hours, load_fractions, power_factors = list(hours), list(load_fractions), list(power_factors)
+    if not len(hours) == len(load_fractions) == len(power_factors):
+        raise ValueError("hours, load_fractions and power_factors must have the same number of entries")
+    if not hours:
+        raise ValueError("give at least one load period")
+    if rated_kva <= 0:
+        raise ValueError("rated kVA must be positive")
+    if core_loss_kw < 0 or full_load_copper_loss_kw < 0:
+        raise ValueError("losses must not be negative")
+    if any(h < 0 for h in hours):
+        raise ValueError("hours must not be negative")
+    if sum(hours) > 24 + 1e-9:
+        raise ValueError(f"the periods add up to {sum(hours):g} hours, more than a day")
+    if any(x < 0 for x in load_fractions):
+        raise ValueError("load fractions must not be negative")
+    if any(not 0 < pf <= 1 for pf in power_factors):
+        raise ValueError("power factors must be in (0, 1]")
+    output = sum(h * rated_kva * x * pf for h, x, pf in zip(hours, load_fractions, power_factors))
+    copper = sum(h * x**2 * full_load_copper_loss_kw for h, x in zip(hours, load_fractions))
+    core = 24.0 * core_loss_kw
+    if output + copper + core == 0:
+        raise ValueError("no output and no losses: efficiency is undefined")
+    return {
+        "output_kwh": output,
+        "core_loss_kwh": core,
+        "copper_loss_kwh": copper,
+        "efficiency": output / (output + core + copper),
+    }
 
 
 def fault_level_mva(base_mva: float, z_pu: float) -> float:

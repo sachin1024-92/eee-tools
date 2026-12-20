@@ -3,4 +3,4 @@
 from . import drives, hv, power, signals
 
 __all__ = ["drives", "hv", "power", "signals"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"

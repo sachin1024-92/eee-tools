@@ -6,7 +6,7 @@ Small, tested calculators for Electrical & Electronics Engineering students and 
 |---|---|
 | `eeetools.hv` | Paschen breakdown voltage and minimum, Peek's corona inception gradient, relative air density, coaxial field and capacitance, Marx impulse generator, void field enhancement |
 | `eeetools.signals` | dB conversions, RC cutoff, LC resonance, Nyquist rate and aliasing, ideal ADC SNR and ENOB, RMS, R-2R DAC output |
-| `eeetools.power` | Three-phase P/Q/S, power-factor correction, per-unit base changes, fault level, transformer efficiency, feeder voltage drop, star-delta conversion |
+| `eeetools.power` | Three-phase P/Q/S, power-factor correction, per-unit base changes, fault level, transformer efficiency, feeder voltage drop, star-delta conversion, all-day transformer efficiency |
 | `eeetools.drives` | Synchronous speed and slip, shaft torque, induction-motor torque and breakdown slip, DC motor speed, V/f control |
 
 ## Install
@@ -34,6 +34,8 @@ python -m eeetools                       # list modules
 python -m eeetools hv                    # list functions in a module
 python -m eeetools power pf_correction_kvar real_power_kw=100 pf_initial=0.7 pf_target=0.95
 python -m eeetools signals rms samples=3,4,-5   # several numbers: separate them with commas
+# all-day efficiency: 6 h at full load (pf 0.8) and 10 h at half load (pf 0.9), idle the rest of the day
+python -m eeetools power all_day_efficiency rated_kva=100 core_loss_kw=1 full_load_copper_loss_kw=1.5 hours=6,10 load_fractions=1,0.5 power_factors=0.8,0.9
 ```
 
 ## Tests

@@ -267,3 +267,52 @@ def test_star_delta_reject_non_positive():
         power.delta_to_star(10, 0, 30)
     with pytest.raises(ValueError):
         power.star_to_delta(-1, 2, 3)
+
+
+# --- all-day efficiency ---------------------------------------------------
+def test_all_day_efficiency_hand_worked():
+    # 100 kVA, core 1 kW, full-load copper 1.5 kW.
+    # 6 h at full load, pf 0.8 -> 480 kWh, copper 6 x 1.5 = 9 kWh
+    # 10 h at half load, pf 0.9 -> 450 kWh, copper 10 x 0.25 x 1.5 = 3.75 kWh
+    # 8 h no load; core loss 24 x 1 = 24 kWh. Efficiency 930 / 966.75.
+    r = power.all_day_efficiency(100, 1.0, 1.5, hours=[6, 10], load_fractions=[1, 0.5], power_factors=[0.8, 0.9])
+    assert r["output_kwh"] == pytest.approx(930)
+    assert r["copper_loss_kwh"] == pytest.approx(12.75)
+    assert r["core_loss_kwh"] == pytest.approx(24)
+    assert r["efficiency"] == pytest.approx(930 / 966.75)
+
+
+def test_all_day_efficiency_full_day_matches_power_efficiency():
+    # A steady load for all 24 hours has the same all-day and power efficiency.
+    r = power.all_day_efficiency(250, 0.8, 3.0, hours=[24], load_fractions=[0.75], power_factors=[0.85])
+    assert r["efficiency"] == pytest.approx(power.transformer_efficiency(250, 0.75, 0.85, 0.8, 3.0))
+
+
+def test_all_day_efficiency_is_below_power_efficiency_for_a_part_day_load():
+    part = power.all_day_efficiency(100, 1.0, 1.5, hours=[8], load_fractions=[1], power_factors=[1])
+    assert part["efficiency"] < power.transformer_efficiency(100, 1, 1, 1.0, 1.5)
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"hours": [6, 10], "load_fractions": [1], "power_factors": [0.8, 0.9]}, "same number"),
+        ({"hours": [], "load_fractions": [], "power_factors": []}, "at least one"),
+        ({"hours": [20, 6], "load_fractions": [1, 1], "power_factors": [1, 1]}, "more than a day"),
+        ({"hours": [-1], "load_fractions": [1], "power_factors": [1]}, "hours must not"),
+        ({"hours": [5], "load_fractions": [-0.5], "power_factors": [1]}, "load fractions"),
+        ({"hours": [5], "load_fractions": [1], "power_factors": [0]}, "power factors"),
+    ],
+)
+def test_all_day_efficiency_rejects_bad_schedules(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        power.all_day_efficiency(100, 1.0, 1.5, **kwargs)
+
+
+def test_cli_all_day_efficiency(capsys):
+    args = ["power", "all_day_efficiency", "rated_kva=100", "core_loss_kw=1", "full_load_copper_loss_kw=1.5",
+            "hours=6,10", "load_fractions=1,0.5", "power_factors=0.8,0.9"]
+    assert main(args) == 0
+    out = capsys.readouterr().out
+    assert "output_kwh = 930" in out
+    assert "efficiency = 0.961986" in out
